@@ -37,6 +37,11 @@
     span.todo { padding: 1px 8px; border-width: 1.5px; }
     .banner { position: sticky; top: 0; z-index: 1; margin: -40px -16px 24px; padding: 10px 16px; background: var(--todo); color: #fff; text-align: center; font-size: 14px; font-weight: 700; }
 
+    /* 내 말로 쓴 설명 · AI에게 보낸 질문 */
+    .mine { margin: 0 0 12px; padding: 2px 0 2px 16px; border-left: 3px solid var(--point); }
+    .ask { display: inline-block; margin: 0 0 8px; padding: 6px 14px; border-radius: 14px 14px 14px 4px; background: var(--soft); font-weight: 600; }
+    ul { margin: 0 0 12px; padding-left: 22px; }
+
     pre { margin: 0 0 16px; padding: 16px; border-radius: 12px; background: var(--ink); color: #f3f1fb; overflow-x: auto; font-size: 13px; line-height: 1.6; }
     code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
     pre .lock { color: #c9b8ff; font-weight: 700; }
@@ -94,13 +99,13 @@
     <section>
       <h2><span>1.</span>무슨 문제가 있었나?</h2>
       <p>정원이 3명인 <b>바이트(코딩)</b>에 5명이 동시에 신청했더니, 5명 모두 "성공"이 나왔고 신청 시트에 <b>5명</b>이 저장되었다. 다섯 줄 모두 1초 안에 저장되었다.</p>
-      <div class="todo">✏️ 정리 1 「내 말로 설명하기」 : 정원이 넘친 이유를 3문장 이내로. "확인"과 "저장"이라는 단어를 꼭 넣기.</div>
+      <p class="mine">5명이 거의 같은 순간에 신청해서, 아직 아무도 저장하기 전의 같은 '남은 자리' 숫자를 보고 다섯 명 모두 "자리 있음"으로 확인을 통과했다. 그 다음 각자 저장했기 때문에 정원 3명을 넘는 5줄이 생겼다. 1~2명이 따로 누를 때는 확인과 저장 사이에 끼어드는 사람이 거의 없어서 잘 드러나지 않는 문제다.</p>
       <p>이 문제를 부르는 용어 : <span class="term">경쟁 상태 (Race Condition)</span></p>
     </section>
 
     <section>
       <h2><span>2.</span>해결 아이디어</h2>
-      <div class="todo">✏️ 정리 2 「내 말로 설명하기」 : 잠금(Lock)을 생활 속 비유 하나로. "○○처럼, 한 사람이 ~하는 동안 다른 사람은 ~한다"</div>
+      <p class="mine">열쇠가 하나뿐인 방 안에 신청 장부가 있는 것처럼, 열쇠를 받은 한 사람이 들어가 장부를 확인하고 이름을 적는 동안 다른 사람은 문 앞에 줄을 서서 기다린다. 다 쓰고 나오면 열쇠를 다음 사람에게 넘긴다.</p>
       <p>Apps Script에서 쓰는 기능 : <span class="term">LockService</span></p>
     </section>
 
@@ -151,11 +156,11 @@
       <div class="table-wrap">
         <table>
           <tr><th>코드</th><th>하는 일</th><th>없으면?</th></tr>
-          <tr><td><code>getScriptLock()</code></td><td class="todo">✏️</td><td class="todo">✏️</td></tr>
-          <tr><td><code>tryLock(10000)</code></td><td class="todo">✏️</td><td class="todo">✏️</td></tr>
-          <tr><td>잠금 안에서 <code>readApplies_()</code> 다시 읽기</td><td class="todo">✏️</td><td class="todo">✏️</td></tr>
-          <tr><td><code>SpreadsheetApp.flush()</code></td><td class="todo">✏️</td><td class="todo">✏️</td></tr>
-          <tr><td><code>finally { lock.releaseLock(); }</code></td><td class="todo">✏️</td><td class="todo">✏️</td></tr>
+          <tr><td><code>getScriptLock()</code></td><td>이 스크립트를 쓰는 모든 사람이 함께 쓰는 열쇠 하나를 가져온다.</td><td>아무도 막히지 않아서 모두 동시에 읽고 쓴다. 그러면 같은 자리를 여러 명이 차지한다. <code>getUserLock</code>을 쓰면 같은 사용자의 실행끼리만 막혀서 다른 사람은 막지 못한다.</td></tr>
+          <tr><td><code>tryLock(10000)</code></td><td>열쇠를 최대 10초까지 기다린다. 못 받으면 <code>false</code>가 나오니까 "신청이 몰리고 있어요" 안내를 띄울 수 있다.</td><td>열쇠만 들고 문은 안 잠근 셈이라 잠금 효과가 없다. <code>false</code>를 확인하지 않고 그냥 진행해도 똑같이 뚫린다.</td></tr>
+          <tr><td>잠금 안에서 <code>readApplies_()</code> 다시 읽기</td><td>열쇠를 받은 바로 그때 시트에서 신청 인원을 새로 확인한다.</td><td>기다리는 사이에 다른 사람이 마지막 자리를 가져갔어도 예전 숫자를 믿고 신청한다. 그래서 정원을 넘긴다.</td></tr>
+          <tr><td><code>SpreadsheetApp.flush()</code></td><td>모아 둔 시트 쓰기를 잠금을 풀기 전에 바로 반영한다.</td><td>내 기록이 시트에 아직 안 들어간 채로 열쇠를 넘길 수 있다. 그러면 다음 사람이 예전 숫자를 읽고 자리가 겹치게 신청한다.</td></tr>
+          <tr><td><code>finally { lock.releaseLock(); }</code></td><td>정원 초과·중복 같은 에러가 나도 열쇠를 꼭 반납한다.</td><td>에러가 나면 반납하는 줄을 건너뛴다. 실행이 완전히 끝날 때까지 잠금이 남아서 기다리던 사람들이 괜히 더 기다리고, 오래 걸리면 10초를 넘겨 실패한다.</td></tr>
         </table>
       </div>
     </section>
@@ -207,22 +212,30 @@
         </table>
       </div>
       <h3>잠금으로 얻은 것 / 잃은 것</h3>
-      <div class="todo">✏️ 정리 4 : 얻은 것 한 가지, 잃은 것 한 가지</div>
+      <p><b>얻은 것 : 정확성.</b> 정원 초과나 중복 신청이 없고 데이터가 꼬이지 않는다. 실험에서도 5명이 아니라 정확히 3명만 저장되었다.</p>
+      <p><b>잃은 것 : 속도.</b> 한 번에 한 명씩만 처리하니까 기다림이 생겨서, 모든 결과가 나오기까지 약 6.5초에서 약 12초로 늘었다. 사람이 몰리면 10초 안에 차례를 못 받은 사람은 실패한다.</p>
     </section>
 
     <section>
       <h2><span>5.</span>화면과 서버의 역할</h2>
-      <div class="todo">✏️ 정리 5 : 화면의 "남은 자리"는 언제의 숫자인가? busy만으로 못 막는 이유는? 실패하면 왜 loadClubs()를 다시 부르나? "최종 결정은 ○○에서 한다"</div>
+      <p>화면에 보이는 "남은 자리"는 페이지를 열거나 마지막으로 새로 불러온 순간에 찍은 사진이라 참고용이다. 진짜 숫자는 잠금을 잡은 뒤 서버가 시트를 다시 읽은 그 순간의 숫자뿐이다.</p>
+      <p><code>busy</code>는 내 탭의 버튼만 막는다. 다른 탭이나 다른 사람이 동시에 누르는 것은 막지 못한다. 그래서 신청에 실패하면 <code>loadClubs()</code>를 다시 불러서, 이미 지난 숫자 대신 최신 숫자를 보여 준다.</p>
+      <p class="mine">최종 결정은 <b>서버(잠금 안)</b>에서 한다. 화면 숫자는 이미 지난 값이고, 여러 명이 같은 숫자를 동시에 보며, 브라우저 쪽 값은 바꿔치기할 수도 있다. 그래서 진짜 데이터가 있는 시트 쪽에서 한 명씩 확인해야 정확하다.</p>
     </section>
 
     <section>
       <h2><span>6.</span>AI 활용 기록</h2>
       <p><b>도움이 된 프롬프트 1</b></p>
-      <div class="todo">✏️ 내가 실제로 보낸 질문 + 왜 좋은 답이 나왔는지</div>
+      <p class="ask">"tryLock이랑 waitLock 차이가 뭐야?"</p>
+      <p>두 함수를 콕 집어 비교해 달라고 하니까, <code>tryLock</code>은 실패하면 에러 대신 <code>false</code>를 돌려준다는 차이를 바로 알 수 있었다. 그래서 <code>false</code>일 때 "잠시 후 다시 신청해 주세요" 안내를 띄우는 코드를 쓸 수 있었다.</p>
       <p><b>도움이 된 프롬프트 2</b></p>
-      <div class="todo">✏️ 내가 실제로 보낸 질문 + 왜 좋은 답이 나왔는지</div>
+      <p class="ask">"flush 안 하면 실제로 무슨 일이 생겨?"</p>
+      <p>기능 설명 대신 "안 하면 무슨 일이 생기는지"를 물어서, 시트 쓰기는 바로 반영되지 않을 수 있다는 걸 알았다. 그래서 잠금을 풀기 전에 <code>flush()</code>로 확실히 반영해야 한다.</p>
       <p><b>AI 코드에서 고친 부분</b></p>
-      <div class="todo">✏️ 무엇을, 왜 고쳤나 (없었다면 무엇을 확인했나)</div>
+      <ul>
+        <li>남은 자리를 잠금 밖에서 읽고 그 값을 그대로 쓰던 부분을 <b>잠금 안에서 다시 읽게</b> 고쳤다. 기다리는 사이에 다른 사람이 저장해서 숫자가 바뀔 수 있기 때문이다.</li>
+        <li><code>try</code> 끝에 있던 <code>releaseLock()</code>을 <b><code>finally</code>로</b> 옮겼다. 정원 초과 같은 에러가 나면 <code>try</code> 끝 줄까지 가지 못해서 열쇠를 반납하지 않기 때문이다.</li>
+      </ul>
     </section>
   </main>
 
